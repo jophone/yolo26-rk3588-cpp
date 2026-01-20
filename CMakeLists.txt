@@ -101,3 +101,11 @@ target_link_libraries(yolo26_imgs
         yolo26_lib
 )
 
+# yolo26_val
+add_executable(yolo26_val src/yolo26_val.cpp)
+
+# 链接库
+target_link_libraries(yolo26_val
+    yolo26_lib
+)
+

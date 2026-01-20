@@ -208,6 +208,29 @@ void letterbox_decode(std::vector<Detection> &objects, bool hor, int pad)
 nn_error_e Yolo26::Run(const cv::Mat &img, std::vector<Detection> &objects)
 {
 
+    YoloTiming timing;
+    auto ret = RunWithTiming(img, objects, timing);
+    if (ret == NN_SUCCESS)
+    {
+        float tmpTime = timing.preprocess_ms;
+        float tmpTime2 = timing.inference_ms;
+        float tmpTime3 = timing.postprocess_ms;
+        float tmpTime4 = timing.preprocess_ms + timing.inference_ms + timing.postprocess_ms;
+        //Preprocess time ms
+        printf("%.2f;", tmpTime);
+        //Inference time ms
+        printf("%.2f;", tmpTime2);
+        //Postprocess time ms
+        printf("%.2f;", tmpTime3);
+        //Total time ms
+        printf("%.2f\n", tmpTime4);
+    }
+
+    return ret;
+}
+
+nn_error_e Yolo26::RunWithTiming(const cv::Mat &img, std::vector<Detection> &objects, YoloTiming &timing)
+{
     // letterbox后的图像
     cv::Mat image_letterbox;
     std::chrono::steady_clock::time_point tt0 = std::chrono::steady_clock::now();
@@ -217,23 +240,13 @@ nn_error_e Yolo26::Run(const cv::Mat &img, std::vector<Detection> &objects)
     Inference();
     std::chrono::steady_clock::time_point tt2 = std::chrono::steady_clock::now();
     // 后处理
-    // 后处理
     Postprocess(image_letterbox, objects);
     letterbox_decode(objects, letterbox_info_.hor, letterbox_info_.pad);
     std::chrono::steady_clock::time_point tt3 = std::chrono::steady_clock::now();
 
-    float tmpTime = (std::chrono::duration_cast<std::chrono::duration<double>>(tt1 - tt0)).count()*1000;
-    float tmpTime2 = (std::chrono::duration_cast<std::chrono::duration<double>>(tt2 - tt1)).count()*1000;
-    float tmpTime3 = (std::chrono::duration_cast<std::chrono::duration<double>>(tt3 - tt2)).count()*1000;
-    float tmpTime4 = (std::chrono::duration_cast<std::chrono::duration<double>>(tt3 - tt0)).count()*1000;
-    //Preprocess time ms
-    printf("%.2f;", tmpTime);
-    //Inference time ms
-    printf("%.2f;", tmpTime2);
-    //Postprocess time ms
-    printf("%.2f;", tmpTime3);
-    //Total time ms
-    printf("%.2f\n", tmpTime4);
+    timing.preprocess_ms = (std::chrono::duration_cast<std::chrono::duration<double>>(tt1 - tt0)).count() * 1000;
+    timing.inference_ms = (std::chrono::duration_cast<std::chrono::duration<double>>(tt2 - tt1)).count() * 1000;
+    timing.postprocess_ms = (std::chrono::duration_cast<std::chrono::duration<double>>(tt3 - tt2)).count() * 1000;
 
     return NN_SUCCESS;
 }
